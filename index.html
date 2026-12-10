@@ -52,8 +52,11 @@ canvas{display:block;width:100%;height:auto;background:#050505;border:1px solid 
 table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.88rem;display:none}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #1f1f1f}
 th{font-weight:500;color:#6f6f6f;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em}
-td button{background:transparent;color:#bbb;border:1px solid #2e2e2e;border-radius:999px;cursor:pointer;padding:2px 9px;font-size:.78rem}
+td .act-wrap{display:inline-flex;gap:6px;align-items:center}
+td button{background:transparent;color:#bbb;border:1px solid #2e2e2e;border-radius:999px;cursor:pointer;padding:3px 10px;font-size:.78rem;line-height:1.2}
 td button:hover{background:#fff;color:#000;border-color:#fff}
+td button.has-ov{background:#fff;color:#000;border-color:#fff;font-weight:700}
+.ov-pill{display:inline-block;background:#1f1f1f;color:#fff;border:1px solid #3a3a3a;border-radius:999px;padding:2px 8px;font-size:.7rem;margin-left:6px;vertical-align:middle}
 details{border:1px solid #1f1f1f;border-radius:16px;padding:14px 18px;margin-top:18px;background:#070707}
 summary{cursor:pointer;font-weight:500;color:#d9d9d9;font-size:.9rem;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -62,7 +65,14 @@ details[open] summary::after{content:"\2013"}
 details[open] summary{margin-bottom:16px}
 .empty{border:1px dashed #2a2a2a;border-radius:16px;padding:18px;text-align:center;color:#6f6f6f;font-size:.88rem;margin-top:16px}
 .sm{font-size:.86rem;color:#a3a3a3;line-height:1.6}
-#err{display:none;position:fixed;left:12px;right:12px;bottom:12px;background:#fff;color:#000;padding:12px 16px;border-radius:14px;font-weight:600;z-index:99}
+#err{display:none;position:fixed;left:12px;right:12px;bottom:12px;background:#fff;color:#000;padding:12px 16px;border-radius:14px;font-weight:600;z-index:120}
+
+/* Per-trigger override modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:100;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.modal-bg.open{display:flex}
+.modal-box{background:#0c0c0c;border:1px solid #2e2e2e;border-radius:22px;max-width:860px;width:100%;max-height:88vh;overflow-y:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.9)}
+.modal-hdr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #1f1f1f;margin-bottom:16px}
+.modal-hdr h3{margin:0;font-size:1.1rem;font-weight:600}
 </style></head>
 <body>
 <div class="app">
@@ -100,8 +110,8 @@ details[open] summary{margin-bottom:16px}
 
 <div class="card">
   <h2><span class="step-mark">2</span>Shake shape</h2>
-  <p class="hint">Tune the shake and preview it looping on a still image. Magnitude controls how far it swings; Rotation is the number of laps around the orbit point. Only the sliders that matter for the chosen mode are shown.</p>
-  <div class="grid">
+  <p class="hint">Tune the shake and preview it looping on a still image. Magnitude controls how far it swings; Rotation is how much the swing line angles over the shake. Only the sliders that matter for the chosen mode are shown.</p>
+  <div class="grid" id="globalControls">
     <div class="f"><label>Shake mode</label>
       <select id="style">
         <option value="spiral" selected>Spiral (Alight Motion style)</option>
@@ -113,10 +123,10 @@ details[open] summary{margin-bottom:16px}
         <option value="wobble">Rotation wobble</option>
         <option value="buzz">Buzz (CapCut style)</option>
       </select><small id="styleDesc"></small></div>
-    <div class="f"><label>Duration <span class="v" id="durV"></span></label><input type="range" id="dur" min="0.1" max="2" step="0.05" value="0.5" data-u="s"><small>Longer shakes keep the same size and fade more slowly.</small></div>
-    <div class="f" data-m="jitter,rumble,buzz" data-g="pulse,spring,custom" data-or="1"><label>Speed <span class="v" id="freqV"></span></label><input type="range" id="freq" min="0.5" max="25" step="0.1" value="4" data-u="spd"><small>Jitter: spots per second. Pulse, Spring and Custom graphs wobble at this speed. Rumble and Buzz: tremor speed.</small></div>
-    <div class="f" data-m="spiral,swing,wobble"><label>Rotation <span class="v" id="lapsV"></span></label><input type="range" id="laps" min="0" max="10" step="0.1" value="3" data-u="laps"><small>How many times it laps around the orbit point.</small></div>
-    <div class="f"><label>Magnitude <span class="v" id="magV"></span></label><input type="range" id="mag" min="0" max="50" step="1" value="15" data-u="pct"><small>How far out the orbit swings, as a share of the frame width. 15% is the old default.</small></div>
+    <div class="f"><label>Duration <span class="v" id="durV"></span></label><input type="range" id="dur" min="0.1" max="2" step="0.05" value="0.6" data-u="s"><small>Longer shakes keep the same size and fade more slowly.</small></div>
+    <div class="f" data-m="spiral,jitter,rumble,buzz" data-g="pulse,spring,custom" data-or="1"><label>Speed <span class="v" id="freqV"></span></label><input type="range" id="freq" min="0.5" max="25" step="0.1" value="4" data-u="spd"><small>Spiral: swings per second along the line. Jitter: spots per second. Pulse, Spring and Custom graphs wobble at this speed. Rumble and Buzz: tremor speed.</small></div>
+    <div class="f" data-m="spiral,swing,wobble"><label>Rotation <span class="v" id="lapsV"></span></label><input type="range" id="laps" min="0" max="10" step="0.1" value="0.7" data-u="laps"><small>Spiral: how many turns the swing line rotates through. Swing/Wobble: oscillation cycles.</small></div>
+    <div class="f"><label>Magnitude <span class="v" id="magV"></span></label><input type="range" id="mag" min="0" max="50" step="1" value="15" data-u="pct"><small>How far out it swings, as a share of the frame width. 15% is the old default.</small></div>
     <div class="f" data-m="spiral"><label>Scatter <span class="v" id="scatterV"></span></label><input type="range" id="scatter" min="0" max="100" step="1" value="10" data-u="px"><small>Adds a new slight random destination offset every 0.1s.</small></div>
     <div class="f" data-m="spiral,jitter"><label>Jitter method</label><select id="jm"><option value="smooth" selected>Smooth</option><option value="step">Step</option></select><small>Smooth glides into each new spot. Step jumps straight to it.</small></div>
     <div class="f" data-m="spiral,swing,wobble"><label>Direction</label><select id="dir"><option value="1" selected>Clockwise</option><option value="-1">Counter-clockwise</option></select></div>
@@ -142,11 +152,11 @@ details[open] summary{margin-bottom:16px}
   </div>
   <details><summary>Advanced options (don't touch if you don't understand)</summary>
     <p class="sm">These expose the lower-level motion math. Options that don't apply to the current mode or graph are hidden.</p>
-    <div class="grid mt">
+    <div class="grid mt" id="globalAdv">
       <div class="f" data-g="exponential"><label>Exponential decay rate</label><input type="number" id="envExp" min="0.5" max="20" step="0.5" value="4"></div>
       <div class="f" data-g="easeOut,easeIn,easeInOut"><label>Ease power</label><input type="number" id="easePow" min="0.5" max="8" step="0.5" value="2"></div>
       <div class="f" data-g="bounce"><label>Bounce count</label><input type="number" id="bounceN" min="1" max="12" step="1" value="3"></div>
-      <div class="f" data-m="spiral,swing,wobble"><label>Orbit start phase (°)</label><input type="number" id="phase" min="-360" max="360" step="5" value="0"></div>
+      <div class="f" data-m="spiral,swing,wobble"><label>Line / orbit start angle (°)</label><input type="number" id="phase" min="-360" max="360" step="5" value="0"></div>
       <div class="f" data-m="spiral"><label>Scatter interval (s)</label><input type="number" id="sInt" min="0.02" max="1" step="0.01" value="0.1"></div>
       <div class="f" data-m="spiral,jitter,rumble"><label>Scatter seed</label><input type="number" id="seed" min="0" max="9999" step="1" value="0"></div>
       <div class="f"><label>Mirror tile radius</label><input type="number" id="mirror" min="1" max="3" step="1" value="1"><small>1 = 3×3 mirrored tiles fill the edges, 2 = 5×5.</small></div>
@@ -154,8 +164,7 @@ details[open] summary{margin-bottom:16px}
       <div class="f" data-g="custom"><label>Custom graph frequency (Hz)</label><input type="number" id="cFreq" min="0.01" max="25" step="0.01" value="4"></div>
       <div class="f" data-g="custom"><label>Custom graph phase (cycles)</label><input type="number" id="cPhase" min="-10" max="10" step="0.01" value="0"></div>
       <div class="f" data-g="custom"><label>Custom graph mix <span class="v" id="mixV"></span></label><input type="range" id="mix" min="0" max="1" step="0.01" value="0.5" data-u="d2"></div>
-      <div class="f"><label>Orbit radius multiplier</label><input type="number" id="radMult" min="0" max="10" step="0.05" value="1"></div>
-      
+      <div class="f"><label>Swing distance multiplier</label><input type="number" id="radMult" min="0" max="10" step="0.05" value="1"></div>
       <div class="f"><label>Shake centre X (%)</label><input type="number" id="cx" min="-100" max="100" step="1" value="0"></div>
       <div class="f"><label>Shake centre Y (%)</label><input type="number" id="cy" min="-100" max="100" step="1" value="0"></div>
     </div>
@@ -195,6 +204,24 @@ details[open] summary{margin-bottom:16px}
   <p class="sm mt">The manifest holds every trigger time plus the exact shake settings. Detection assumes the flash sits centred and fills the frame.</p>
 </div>
 </div>
+
+<!-- Per-shake customization modal -->
+<div class="modal-bg" id="ovModal">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div>
+        <h3 id="ovTitle">Custom shake at 0.00s</h3>
+        <div class="sm">Changes here only affect this single shake and won't touch any others.</div>
+      </div>
+      <div>
+        <button class="btn" id="ovReset">Use global settings</button>
+        <button class="btn solid" id="ovClose">Done</button>
+      </div>
+    </div>
+    <div id="ovBody"></div>
+  </div>
+</div>
+
 <div id="err"></div>
 
 <script>
@@ -208,7 +235,6 @@ const HDR=matchMedia('(dynamic-range: high)').matches;
 const PQ=CSS.supports('color','color(rec2100-pq 0.6 0.6 0.6)');
 const EXT=CSS.supports('color','color(srgb 1.5 1.5 1.5)');
 const HOT_MODE=HDR&&PQ?'pq':(HDR&&EXT?'ext':'sdr');
-// Brightness above SDR white. In PQ, 0.58 is about 203 nits (SDR white), so higher values are real HDR light.
 const HOT=t=>{if(HOT_MODE==='pq'){const v=(0.5+0.25*t).toFixed(3);return `color(rec2100-pq ${v} ${v} ${v})`;}if(HOT_MODE==='ext'){const v=(0.45+1.6*t).toFixed(3);return `color(srgb ${v} ${v} ${v})`;}const c=Math.round(105+150*t);return `rgb(${c},${c},${c})`;};
 const hdrTag=$('hdrTag');
 hdrTag.textContent=HOT_MODE==='pq'?'HDR on · bright highlights':HOT_MODE==='ext'?'HDR display · extended brightness':HDR?'HDR screen, but this browser cannot show extra brightness':'SDR screen · HDR needs an HDR display and browser';
@@ -217,10 +243,19 @@ window.onerror=(m,s,l)=>{const b=$('err');b.textContent='Something went wrong: '
 $('noticeOk').onclick=()=>{$('notice').style.display='none';};
 
 const UNIT={spd:v=>(+v).toFixed(1),n:v=>String(Math.round(v)),pct:v=>Math.round(v)+'%',s:v=>(+v).toFixed(2)+'s',hz:v=>(+v).toFixed(1)+' Hz',laps:v=>(+v).toFixed(1)+' laps',ms:v=>Math.round(v)+' ms',px:v=>Math.round(v)+' px',d2:v=>(+v).toFixed(2)};
-const STYLE_DESC={spiral:'A swirling circle that shrinks away, with a little random scatter.',jitter:'Snaps to a random spot at full strength, then picks the next one as it arrives.',punch:'A quick zoom that snaps back.',swing:'Back-and-forth swing along one line, fading out.',heart:'Two thumps, like a heartbeat.',rumble:'Slow, heavy wobble, like an earthquake.',wobble:'Tilts left and right, like a rocking boat.',buzz:'A fast, tiny tremor, like a phone buzzing.'};
+const STYLE_DESC={
+  spiral:'Swings back and forth along a line between two points while the line angle rotates.',
+  jitter:'Snaps to a random spot at full strength, then picks the next one as it arrives.',
+  punch:'A quick zoom that snaps back.',
+  swing:'Back-and-forth swing along one line, fading out.',
+  heart:'Two thumps, like a heartbeat.',
+  rumble:'Slow, heavy wobble, like an earthquake.',
+  wobble:'Tilts left and right, like a rocking boat.',
+  buzz:'A fast, tiny tremor, like a phone buzzing.'
+};
 // Starting values for each mode. Switching modes loads these.
 const PRESET={
-  spiral:{dur:.5,mag:15,freq:4,laps:3,scatter:10,dir:'1',graph:'linear',atk:0,jm:'smooth',axis:'both'},
+  spiral:{dur:.6,mag:15,freq:4,laps:.7,scatter:10,dir:'1',graph:'linear',atk:0,jm:'smooth',axis:'both'},
   jitter:{dur:.65,mag:40,freq:25,graph:'easeOut',atk:0,jm:'smooth',axis:'both'},
   punch:{dur:.4,mag:50,graph:'easeOut',atk:30,axis:'both'},
   swing:{dur:.5,mag:15,laps:3,graph:'easeOut',atk:30,dir:'1'},
@@ -231,30 +266,32 @@ const PRESET={
 };
 
 function glow(t){return HOT(t);}
-function paint(el){
+function paint(el,scope=document){
   const lo=+el.min,hi=+el.max,t=clamp((+el.value-lo)/((hi-lo)||1),0,1);
   if(el.type==='number'){el.style.color=glow(t);return;}
-  const o=$(el.id+'V');
+  const o=scope.querySelector('#'+el.id+'V')||$(el.id+'V');
   if(o){o.textContent=UNIT[el.dataset.u||'n'](el.value);o.style.color=glow(t);}
 }
-const N=id=>+$(id).value;
-function setRange(id,v){const el=$(id);el.value=v;paint(el);}
+const N=(id,scope=document)=>+((scope.querySelector('#'+id)||$(id)).value);
+function setRange(id,v,scope=document){const el=scope.querySelector('#'+id)||$(id);el.value=v;paint(el,scope);}
 function msg(id,html,bad){const m=$(id);m.innerHTML=html;m.className='msg show'+(bad?' bad':'');}
 function hideMsg(id){$(id).className='msg';}
 
-// Show only the controls that matter for the current mode and graph.
-function applyVis(){
-  const m=$('style').value,g=$('graph').value;
-  document.querySelectorAll('[data-m],[data-g]').forEach(el=>{
+// Show only the controls that matter for the current mode and graph within a scope.
+function applyVis(scope=document){
+  const m=(scope.querySelector('#style')||$('style')).value;
+  const g=(scope.querySelector('#graph')||$('graph')).value;
+  scope.querySelectorAll('[data-m],[data-g]').forEach(el=>{
     const mOK=!el.dataset.m||el.dataset.m.split(',').includes(m);
     const gOK=!el.dataset.g||el.dataset.g.split(',').includes(g);
     el.style.display=(el.dataset.or?(mOK||gOK):(mOK&&gOK))?'':'none';
   });
 }
-function applyPreset(m){
+function applyPreset(m,scope=document){
   for(const [k,v] of Object.entries(PRESET[m])){
-    const el=$(k==='dur'||k==='mag'||k==='freq'||k==='laps'||k==='scatter'||k==='atk'?k:k);
-    if(el.tagName==='SELECT')el.value=String(v);else setRange(k,v);
+    const el=scope.querySelector('#'+k)||$(k);
+    if(!el)continue;
+    if(el.tagName==='SELECT')el.value=String(v);else setRange(k,v,scope);
   }
 }
 
@@ -312,8 +349,6 @@ $('patJson').onchange=function(){const f=this.files[0];if(!f)return;$('patJsonNa
 $('patUse').onclick=()=>{try{useP(JSON.parse($('patPaste').value.trim()));}catch(e){msg('msgPat','That text is not valid pattern JSON.',true);}};
 
 // ---------- Shake engine ----------
-// Every motion is a fraction of the frame, multiplied by one fade envelope, so long
-// durations never grow the offset and every shake ends exactly centred.
 function env(q,t,p){
   q=clamp(q,0,1);const f=Math.max(.01,p.freq);
   switch(p.graph){
@@ -330,10 +365,8 @@ function env(q,t,p){
   }
 }
 function rnd(n,s){const x=Math.sin(n*12.9898+s*78.233)*43758.5453;return(x-Math.floor(x))*2-1;}
-// Jitter spots: each one is a random point at 70-100% of full strength, so the shake uses its whole magnitude and never drifts toward the centre.
 function spotList(n,sd){const pts=[];for(let i=0;i<=n;i++){const a=TAU*(rnd(i+1000,sd)+1)/2,r=0.7+0.3*(rnd(i+5000,sd)+1)/2;pts.push({x:r*Math.cos(a),y:r*Math.sin(a)});}return pts;}
 let scr=null;function scratch(W,H){if(!scr||scr.width!==W||scr.height!==H)scr=mk(W,H);return scr;}
-// Scatter points for the Spiral mode: fully random, like the original.
 function scatterRaw(t,p){
   const iv=Math.max(.02,p.sInt),pos=t/iv,k=Math.floor(pos),fr=pos-k,e=p.jm==='smooth'?smooth(fr):0;
   const pt=i=>{const a=rnd(2*i,p.seed)*Math.PI,m=(rnd(2*i+1,p.seed)+1)/2;return{x:m*Math.cos(a),y:m*Math.sin(a)};};
@@ -342,7 +375,13 @@ function scatterRaw(t,p){
 function raw(u,t,p,Lt){
   const a=p.phase*Math.PI/180,d=p.dir,f=Math.max(.01,p.freq),sd=p.seed;
   switch(p.style){
-    case'spiral':{const g=d*TAU*p.laps*u+a;return{x:Math.cos(g),y:Math.sin(g)};}
+    case'spiral':{
+      // Swings back and forth between two opposite points on a line whose angle rotates by `laps` turns.
+      // `freq` (Speed) controls the oscillation speed along the line; `laps` (Rotation) controls the line angle.
+      const swingPos=Math.cos(TAU*f*t);
+      const lineAng=a+d*TAU*p.laps*u;
+      return{x:swingPos*Math.cos(lineAng),y:swingPos*Math.sin(lineAng)};
+    }
     case'jitter':{const tj=t+(Lt||0),idx=Math.floor(tj*f),fr=tj*f-idx,pts=spotList(idx+1,sd),A=pts[idx],B=pts[idx+1];
       if(p.jm==='step')return A;const e=smooth(clamp(fr*1.6,0,1));return{x:A.x+(B.x-A.x)*e,y:A.y+(B.y-A.y)*e};}
     case'punch':return{s:1};
@@ -355,7 +394,6 @@ function raw(u,t,p,Lt){
   return{};
 }
 function shakeAt(t,p,W,H){
-  // t = seconds from the flash. Negative values are the lead-in. Over the lead-in the magnitude grows 0% -> 100% and the speed 50% -> 100%, so the shake is at full size and speed exactly on the flash.
   const dur=Math.max(.01,p.duration),lead=Math.max(0,p.attack);
   if(t<-lead||t>=dur)return null;
   let c=t,mag=1;
@@ -386,7 +424,6 @@ function drawFrame(ctx,src,W,H,sh,R){
   const a=sh.flash;
   if(!a)return;
   if(typeof ctx.filter==='string'){
-    // Brightness and contrast move together: a bigger flash also pushes contrast further.
     const tmp=scratch(W,H);tmp.getContext('2d').drawImage(ctx.canvas,0,0,W,H);
     ctx.save();ctx.globalCompositeOperation='source-over';
     ctx.filter=`brightness(${Math.max(0,1+a).toFixed(3)}) contrast(${Math.max(0,1+a*.6).toFixed(3)})`;
@@ -397,13 +434,30 @@ function drawFrame(ctx,src,W,H,sh,R){
   else{ctx.globalCompositeOperation='multiply';ctx.fillStyle=gray(1+a,hdr);}
   ctx.fillRect(0,0,W,H);ctx.restore();
 }
-function readP(){return{style:$('style').value,dir:N('dir'),axis:$('axis').value,jm:$('jm').value,
-  duration:N('dur'),mag:N('mag'),freq:N('freq'),laps:N('laps'),scatter:N('scatter'),sInt:N('sInt'),seed:N('seed'),
-  graph:$('graph').value,envExp:Math.max(.5,N('envExp')),easePow:Math.max(.5,N('easePow')),bounceN:N('bounceN'),
-  cFreq:Math.min(25,N('cFreq')),cPhase:N('cPhase'),mix:N('mix'),
-  attack:N('atk')/1000,phase:N('phase'),radMult:N('radMult'),cx:N('cx')/100,cy:N('cy')/100,mirror:Math.round(clamp(N('mirror'),1,3)),
-  flashOn:$('flashOn').checked,flashPct:N('flashNum')||0,
-  centerThr:N('cThr'),fullThr:N('fThr'),ratio:N('cRatio')/100,cool:N('cool')};}
+function readP(scope=document){return{
+  style:(scope.querySelector('#style')||$('style')).value,
+  dir:N('dir',scope),axis:(scope.querySelector('#axis')||$('axis')).value,jm:(scope.querySelector('#jm')||$('jm')).value,
+  duration:N('dur',scope),mag:N('mag',scope),freq:N('freq',scope),laps:N('laps',scope),scatter:N('scatter',scope),sInt:N('sInt',scope),seed:N('seed',scope),
+  graph:(scope.querySelector('#graph')||$('graph')).value,envExp:Math.max(.5,N('envExp',scope)),easePow:Math.max(.5,N('easePow',scope)),bounceN:N('bounceN',scope),
+  cFreq:Math.min(25,N('cFreq',scope)),cPhase:N('cPhase',scope),mix:N('mix',scope),
+  attack:N('atk',scope)/1000,phase:N('phase',scope),radMult:N('radMult',scope),cx:N('cx',scope)/100,cy:N('cy',scope)/100,mirror:Math.round(clamp(N('mirror',scope),1,3)),
+  flashOn:(scope.querySelector('#flashOn')||$('flashOn')).checked,flashPct:N('flashNum',scope)||0,
+  centerThr:N('cThr'),fullThr:N('fThr'),ratio:N('cRatio')/100,cool:N('cool')
+};}
+function writeP(P,scope=document){
+  const set=(id,val)=>{const el=scope.querySelector('#'+id);if(!el)return;if(el.type==='checkbox')el.checked=!!val;else el.value=val;if(el.type==='range'||el.type==='number')paint(el,scope);};
+  set('style',P.style);set('dur',P.duration);set('freq',P.freq);set('laps',P.laps);set('mag',P.mag);
+  set('scatter',P.scatter);set('jm',P.jm);set('dir',String(P.dir));set('axis',P.axis);set('graph',P.graph);
+  set('atk',Math.round(P.attack*1000));set('flashOn',P.flashOn);
+  set('flash',clamp(P.flashPct,-20,50));set('flashNum',P.flashPct);
+  set('envExp',P.envExp);set('easePow',P.easePow);set('bounceN',P.bounceN);set('phase',P.phase);
+  set('sInt',P.sInt);set('seed',P.seed);set('mirror',P.mirror);set('cFreq',P.cFreq);
+  set('cPhase',P.cPhase);set('mix',P.mix);set('radMult',P.radMult);
+  set('cx',Math.round(P.cx*100));set('cy',Math.round(P.cy*100));
+  const sd=scope.querySelector('#styleDesc');if(sd)sd.textContent=STYLE_DESC[P.style]||'';
+  applyVis(scope);
+}
+function paramsFor(tr,baseP){return tr&&tr.custom?{...baseP,...tr.custom}:baseP;}
 
 // ---------- Still image preview ----------
 let prevImg=null,prevRaf=null;
@@ -439,8 +493,7 @@ $('scanBtn').onclick=async()=>{
   const fx=fC.getContext('2d',{willReadFrequently:true}),cx=cC.getContext('2d',{willReadFrequently:true});
   let run=null,miss=0,bestC=0,lastT=-1e9,stalled=false;
   const sim=(d,px)=>{let s=0;const n=Math.min(px.length,d.length>>2);for(let i=0;i<n;i++){const j=i*4,a=d[j]-px[i][0],b=d[j+1]-px[i][1],c=d[j+2]-px[i][2];s+=a*a+b*b+c*c;}return n?100*(1-Math.sqrt(s/(3*n))/255):0;};
-  // A flash is a run of matching frames. It is timed at the FIRST matching frame, so the shake lands on the beat. One dropped frame inside a flash is tolerated.
-  const close=()=>{if(run&&run.t-lastT>=P.cool){triggers.push({t:run.t,c:run.c,f:run.f});lastT=run.t;renderRows();}run=null;miss=0;};
+  const close=()=>{if(run&&run.t-lastT>=P.cool){triggers.push({t:run.t,c:run.c,f:run.f,custom:null});lastT=run.t;renderRows();}run=null;miss=0;};
   const frame=t=>{
     fx.drawImage(v1,0,0,fC.width,fC.height);
     const cw=Math.max(1,Math.round(fC.width*P.ratio)),ch=Math.max(1,Math.round(fC.height*P.ratio));
@@ -481,7 +534,7 @@ $('scanBtn').onclick=async()=>{
     if(stalled)msg('msgScan','<b>The scan stopped early</b> because the video stopped delivering frames. Keep this tab open and in front, then press Scan again.',true);
     else if(stopFlag)$('scanStatus').textContent=`Stopped. ${triggers.length} found so far.`;
     else if(!triggers.length){msg('msgScan',wrongVideo(bestC),true);$('scanStatus').textContent='Scan finished. Nothing found.';}
-    else{msg('msgScan',`<b>Found ${triggers.length} flash${triggers.length>1?'es':''}.</b> Times are listed below. Next: step 4.`,false);$('scanStatus').textContent='Scan finished.';}
+    else{msg('msgScan',`<b>Found ${triggers.length} flash${triggers.length>1?'es':''}.</b> Times are listed below. Click ⋮ on any shake to customize it individually. Next: step 4.`,false);$('scanStatus').textContent='Scan finished.';}
   }catch(e){msg('msgScan','The scan failed: '+(e.message||e)+'. Try again, or try Chrome or Safari.',true);}
   finally{scanning=false;v1.pause();$('scanBtn').disabled=!(pattern&&v1ok);$('cancelBtn').style.display='none';}
 };
@@ -492,13 +545,67 @@ function renderRows(){
   triggers.sort((a,b)=>a.t-b.t);
   const rows=$('rows');rows.innerHTML='';
   triggers.forEach((g,i)=>{const tr=document.createElement('tr');
-    tr.innerHTML=`<td>${fmtT(g.t)}</td><td>${g.c==null?'-':g.c.toFixed(0)+'%'}</td><td>${g.f==null?'-':g.f.toFixed(0)+'%'}</td><td>${g.c==null?'manual':'auto'}</td><td><button data-i="${i}">✕</button></td>`;
+    const badge=g.custom?`<span class="ov-pill">${esc(g.custom.style)} · ${g.custom.duration.toFixed(2)}s</span>`:'';
+    tr.innerHTML=`<td>${fmtT(g.t)}${badge}</td><td>${g.c==null?'-':g.c.toFixed(0)+'%'}</td><td>${g.f==null?'-':g.f.toFixed(0)+'%'}</td><td>${g.c==null?'manual':'auto'}</td><td><span class="act-wrap"><button class="edit-btn ${g.custom?'has-ov':''}" data-i="${i}" title="Customize this shake">⋮</button><button class="del-btn" data-i="${i}" title="Remove shake">✕</button></span></td>`;
     rows.appendChild(tr);});
-  rows.querySelectorAll('button').forEach(b=>b.onclick=()=>{triggers.splice(+b.dataset.i,1);renderRows();});
+  rows.querySelectorAll('.edit-btn').forEach(b=>b.onclick=()=>openOvModal(+b.dataset.i));
+  rows.querySelectorAll('.del-btn').forEach(b=>b.onclick=()=>{triggers.splice(+b.dataset.i,1);renderRows();});
   $('tbl').style.display=triggers.length?'table':'none';$('empty').style.display=triggers.length?'none':'block';
   refresh();
 }
-$('addMan').onclick=()=>{const v=parseFloat($('manT').value);if(isNaN(v)||v<0)return;triggers.push({t:v,c:null,f:null});$('manT').value='';renderRows();};
+$('addMan').onclick=()=>{const v=parseFloat($('manT').value);if(isNaN(v)||v<0)return;triggers.push({t:v,c:null,f:null,custom:null});$('manT').value='';renderRows();};
+
+// ---------- Per-trigger override modal ----------
+let editingIdx=-1;
+function buildModalControls(){
+  const body=$('ovBody');
+  const g1=$('globalControls').cloneNode(true);g1.removeAttribute('id');
+  const g2=$('globalAdv').cloneNode(true);g2.removeAttribute('id');
+  const det=document.createElement('details');
+  det.innerHTML='<summary>Advanced options for this shake</summary>';
+  det.appendChild(g2);
+  body.innerHTML='';body.appendChild(g1);body.appendChild(det);
+
+  body.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input',()=>{paint(el,body);syncOv();}));
+  body.querySelectorAll('input[type=number]').forEach(el=>el.addEventListener('input',()=>{paint(el,body);syncOv();}));
+  const fl=body.querySelector('#flash'),flN=body.querySelector('#flashNum');
+  fl.addEventListener('input',()=>{flN.value=fl.value;paint(flN,body);syncOv();});
+  flN.addEventListener('input',()=>{const v=+flN.value;if(isFinite(v))fl.value=clamp(v,-20,50);paint(flN,body);syncOv();});
+  body.querySelector('#flashOn').addEventListener('change',syncOv);
+  body.querySelector('#style').addEventListener('change',()=>{
+    const st=body.querySelector('#style').value;
+    applyPreset(st,body);
+    body.querySelector('#styleDesc').textContent=STYLE_DESC[st]||'';
+    applyVis(body);syncOv();
+  });
+  body.querySelector('#graph').addEventListener('change',()=>{applyVis(body);syncOv();});
+  ['dir','axis','jm'].forEach(id=>body.querySelector('#'+id).addEventListener('change',syncOv));
+}
+function syncOv(){
+  if(editingIdx<0||!triggers[editingIdx])return;
+  const p=readP($('ovBody'));
+  delete p.centerThr;delete p.fullThr;delete p.ratio;delete p.cool;
+  triggers[editingIdx].custom=p;
+  renderRows();
+}
+function openOvModal(i){
+  editingIdx=i;
+  const tr=triggers[i];
+  $('ovTitle').textContent=`Custom shake at ${fmtT(tr.t)}`;
+  buildModalControls();
+  const base=readP(document);
+  writeP(tr.custom?{...base,...tr.custom}:base,$('ovBody'));
+  $('ovModal').classList.add('open');
+}
+$('ovReset').onclick=()=>{
+  if(editingIdx>=0&&triggers[editingIdx]){
+    triggers[editingIdx].custom=null;
+    writeP(readP(document),$('ovBody'));
+    renderRows();
+  }
+};
+$('ovClose').onclick=()=>{$('ovModal').classList.remove('open');editingIdx=-1;};
+$('ovModal').onclick=e=>{if(e.target===$('ovModal'))$('ovClose').click();};
 
 // ---------- Video 2: preview and export (step 4) ----------
 const v2=document.createElement('video');v2.playsInline=true;v2.preload='auto';v2.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(v2);
@@ -511,10 +618,21 @@ $('v2File').onchange=function(){const f=this.files[0];if(!f)return;v2File=f;$('v
     if(v1ok&&Math.abs(v1.duration-v2.duration)>.5)msg('msgExp',`<b>Check the files.</b> Video 1 is ${v1.duration.toFixed(1)} s and Video 2 is ${v2.duration.toFixed(1)} s. They should be the same clip, or the flashes will land at the wrong time.`,true);
     else hideMsg('msgExp');};
   v2.onloadedmetadata=onV2;v2.oncanplay=onV2;v2.onloadeddata=onV2;};
-// Newest flash wins: when flashes are closer together than the shake is long, the new one takes over exactly on its beat instead of waiting for the older shake to finish.
-function activeTrig(t,P){let hit=null;for(const g of triggers){if(g.t-t<=P.attack)hit=g;else break;}return hit&&t-hit.t<P.duration?hit:null;}
-function drawV2(t){const P=readP();const tr=activeTrig(t,P);
-  drawFrame(rctx,v2,rc.width,rc.height,tr?shakeAt(t-tr.t,P,rc.width,rc.height):null,P.mirror);}
+// Newest flash wins, using each trigger's custom settings if present.
+function activeTrig(t,baseP){
+  let hit=null,hitP=baseP;
+  for(const g of triggers){
+    const gp=paramsFor(g,baseP);
+    if(g.t-t<=gp.attack){hit=g;hitP=gp;}
+    else break;
+  }
+  return hit&&t-hit.t<hitP.duration?{tr:hit,p:hitP}:null;
+}
+function drawV2(t){
+  const baseP=readP();
+  const act=activeTrig(t,baseP);
+  drawFrame(rctx,v2,rc.width,rc.height,act?shakeAt(t-act.tr.t,act.p,rc.width,rc.height):null,act?act.p.mirror:baseP.mirror);
+}
 function refresh(){if(v2ok&&v2.paused)drawV2(v2.currentTime);}
 function loop(){if(v2.paused||v2.ended){rf=null;return;}drawV2(v2.currentTime);rf=requestAnimationFrame(loop);}
 v2.onplay=()=>{$('pauseBtn').disabled=false;if(!rf)rf=requestAnimationFrame(loop);};
@@ -538,17 +656,16 @@ function updExport(){if(exporting)return;const ok=v2ok&&v2File&&window.Mediabunn
   if(!ok&&v2File&&!v2ok)$('expStatus').textContent='Export is waiting for Video 2 to load. If it never loads, this browser may not be able to read that file. Try an H.264 MP4.';
   else if(!ok&&v2ok&&!window.Mediabunny)$('expStatus').textContent='Export is waiting for the export engine to load. Check your connection and refresh the page.';}
 setInterval(updExport,500);
-const even=v=>Math.max(2,Math.round(v/2)*2);
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
-async function encodeOnce(MB,W,H,fps,bitrate,withAudio,P){
+async function encodeOnce(MB,W,H,fps,bitrate,withAudio,baseP){
   const src=mk(W,H),out=mk(W,H),sctx=src.getContext('2d',{alpha:false}),octx=out.getContext('2d',{alpha:false});
   const input=new MB.Input({source:new MB.BlobSource(v2File),formats:MB.ALL_FORMATS});
   const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
   const conf={input,output,tracks:'primary',
     video:{width:W,height:H,fit:'contain',frameRate:fps,codec:'avc',bitrate,keyFrameInterval:2,hardwareAcceleration:'no-preference',forceTranscode:true,processedWidth:W,processedHeight:H,
       process:sample=>{sample.draw(sctx,0,0,W,H);
-        const t=sample.timestamp,tr=activeTrig(t,P);
-        drawFrame(octx,src,W,H,tr?shakeAt(t-tr.t,P,W,H):null,P.mirror);return out;}}};
+        const t=sample.timestamp,act=activeTrig(t,baseP);
+        drawFrame(octx,src,W,H,act?shakeAt(t-act.tr.t,act.p,W,H):null,act?act.p.mirror:baseP.mirror);return out;}}};
   conf.audio=withAudio?{codec:'aac',bitrate:192000}:{discard:true};
   const conversion=await MB.Conversion.init(conf);
   conversion.onProgress=p=>{$('expStatus').textContent=`Rendering ${W}×${H} at ${fps} FPS… ${Math.round(p*100)}%`;};
@@ -561,7 +678,6 @@ $('exportBtn').onclick=async()=>{
   const P=readP(),btn=$('exportBtn'),{W:W0,H:H0}=outDims();
   exporting=true;btn.disabled=true;$('dlRow').style.display='none';hideMsg('msgExp');
   if(!window.VideoEncoder){msg('msgExp','<b>This browser cannot encode MP4 video.</b> Use a recent Chrome, Edge or Safari (Safari 16.4 or newer on iPhone and iPad).',true);exporting=false;btn.disabled=false;updExport();return;}
-  // Every export is 1080p class at 60 FPS. The only fallback is dropping audio if the audio encoder fails.
   const tries=[
     {W:W0,H:H0,fps:60,br:20e6,audio:true,label:'1080p 60 FPS'},
     {W:W0,H:H0,fps:60,br:20e6,audio:false,label:'1080p 60 FPS, no audio'}
@@ -588,13 +704,13 @@ $('exportBtn').onclick=async()=>{
 
 function buildManifest(){return{generatedAt:new Date().toISOString(),patternMeta:pattern?pattern.meta:null,
   thresholds:{centerConfidence:N('cThr'),fullConfidence:N('fThr'),centerRatio:N('cRatio')/100},
-  shakeParams:readP(),triggers:triggers.map(t=>({time:t.t,centerSim:t.c,fullSim:t.f,source:t.c==null?'manual':'auto'}))};}
+  shakeParams:readP(),triggers:triggers.map(t=>({time:t.t,centerSim:t.c,fullSim:t.f,source:t.c==null?'manual':'auto',customParams:t.custom||null}))};}
 $('manifestBtn').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(buildManifest(),null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='shakyyyy-manifest.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);};
 $('copyBtn').onclick=()=>{const s=JSON.stringify(buildManifest(),null,2);
   if(navigator.clipboard)navigator.clipboard.writeText(s).then(()=>{$('expStatus').textContent='Manifest copied.';},()=>{$('expStatus').textContent='Copy failed. Use the download button instead.';});};
 
-// ---------- Controls ----------
+// ---------- Global Controls ----------
 document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input',()=>{paint(el);refresh();}));
 document.querySelectorAll('input[type=number]').forEach(el=>el.addEventListener('input',()=>{paint(el);refresh();}));
 $('flash').addEventListener('input',()=>{$('flashNum').value=$('flash').value;paint($('flashNum'));refresh();});

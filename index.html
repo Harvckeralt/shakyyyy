@@ -266,10 +266,11 @@ const PRESET={
 };
 
 function glow(t){return HOT(t);}
-function paint(el,scope=document){
+function paint(el,scope){
+  const root=(scope&&typeof scope.querySelector==='function')?scope:document;
   const lo=+el.min,hi=+el.max,t=clamp((+el.value-lo)/((hi-lo)||1),0,1);
   if(el.type==='number'){el.style.color=glow(t);return;}
-  const o=scope.querySelector('#'+el.id+'V')||$(el.id+'V');
+  const o=root.querySelector('#'+el.id+'V')||$(el.id+'V');
   if(o){o.textContent=UNIT[el.dataset.u||'n'](el.value);o.style.color=glow(t);}
 }
 const N=(id,scope=document)=>+((scope.querySelector('#'+id)||$(id)).value);
@@ -279,19 +280,21 @@ function hideMsg(id){$(id).className='msg';}
 
 // Show only the controls that matter for the current mode and graph within a scope.
 function applyVis(scope=document){
-  const m=(scope.querySelector('#style')||$('style')).value;
-  const g=(scope.querySelector('#graph')||$('graph')).value;
-  scope.querySelectorAll('[data-m],[data-g]').forEach(el=>{
+  const root=(scope&&typeof scope.querySelector==='function')?scope:document;
+  const m=(root.querySelector('#style')||$('style')).value;
+  const g=(root.querySelector('#graph')||$('graph')).value;
+  root.querySelectorAll('[data-m],[data-g]').forEach(el=>{
     const mOK=!el.dataset.m||el.dataset.m.split(',').includes(m);
     const gOK=!el.dataset.g||el.dataset.g.split(',').includes(g);
     el.style.display=(el.dataset.or?(mOK||gOK):(mOK&&gOK))?'':'none';
   });
 }
 function applyPreset(m,scope=document){
+  const root=(scope&&typeof scope.querySelector==='function')?scope:document;
   for(const [k,v] of Object.entries(PRESET[m])){
-    const el=scope.querySelector('#'+k)||$(k);
+    const el=root.querySelector('#'+k)||$(k);
     if(!el)continue;
-    if(el.tagName==='SELECT')el.value=String(v);else setRange(k,v,scope);
+    if(el.tagName==='SELECT')el.value=String(v);else setRange(k,v,root);
   }
 }
 
@@ -376,8 +379,6 @@ function raw(u,t,p,Lt){
   const a=p.phase*Math.PI/180,d=p.dir,f=Math.max(.01,p.freq),sd=p.seed;
   switch(p.style){
     case'spiral':{
-      // Swings back and forth between two opposite points on a line whose angle rotates by `laps` turns.
-      // `freq` (Speed) controls the oscillation speed along the line; `laps` (Rotation) controls the line angle.
       const swingPos=Math.cos(TAU*f*t);
       const lineAng=a+d*TAU*p.laps*u;
       return{x:swingPos*Math.cos(lineAng),y:swingPos*Math.sin(lineAng)};
@@ -434,18 +435,22 @@ function drawFrame(ctx,src,W,H,sh,R){
   else{ctx.globalCompositeOperation='multiply';ctx.fillStyle=gray(1+a,hdr);}
   ctx.fillRect(0,0,W,H);ctx.restore();
 }
-function readP(scope=document){return{
-  style:(scope.querySelector('#style')||$('style')).value,
-  dir:N('dir',scope),axis:(scope.querySelector('#axis')||$('axis')).value,jm:(scope.querySelector('#jm')||$('jm')).value,
-  duration:N('dur',scope),mag:N('mag',scope),freq:N('freq',scope),laps:N('laps',scope),scatter:N('scatter',scope),sInt:N('sInt',scope),seed:N('seed',scope),
-  graph:(scope.querySelector('#graph')||$('graph')).value,envExp:Math.max(.5,N('envExp',scope)),easePow:Math.max(.5,N('easePow',scope)),bounceN:N('bounceN',scope),
-  cFreq:Math.min(25,N('cFreq',scope)),cPhase:N('cPhase',scope),mix:N('mix',scope),
-  attack:N('atk',scope)/1000,phase:N('phase',scope),radMult:N('radMult',scope),cx:N('cx',scope)/100,cy:N('cy',scope)/100,mirror:Math.round(clamp(N('mirror',scope),1,3)),
-  flashOn:(scope.querySelector('#flashOn')||$('flashOn')).checked,flashPct:N('flashNum',scope)||0,
-  centerThr:N('cThr'),fullThr:N('fThr'),ratio:N('cRatio')/100,cool:N('cool')
-};}
+function readP(scope=document){
+  const root=(scope&&typeof scope.querySelector==='function')?scope:document;
+  return{
+    style:(root.querySelector('#style')||$('style')).value,
+    dir:N('dir',root),axis:(root.querySelector('#axis')||$('axis')).value,jm:(root.querySelector('#jm')||$('jm')).value,
+    duration:N('dur',root),mag:N('mag',root),freq:N('freq',root),laps:N('laps',root),scatter:N('scatter',root),sInt:N('sInt',root),seed:N('seed',root),
+    graph:(root.querySelector('#graph')||$('graph')).value,envExp:Math.max(.5,N('envExp',root)),easePow:Math.max(.5,N('easePow',root)),bounceN:N('bounceN',root),
+    cFreq:Math.min(25,N('cFreq',root)),cPhase:N('cPhase',root),mix:N('mix',root),
+    attack:N('atk',root)/1000,phase:N('phase',root),radMult:N('radMult',root),cx:N('cx',root)/100,cy:N('cy',root)/100,mirror:Math.round(clamp(N('mirror',root),1,3)),
+    flashOn:(root.querySelector('#flashOn')||$('flashOn')).checked,flashPct:N('flashNum',root)||0,
+    centerThr:N('cThr'),fullThr:N('fThr'),ratio:N('cRatio')/100,cool:N('cool')
+  };
+}
 function writeP(P,scope=document){
-  const set=(id,val)=>{const el=scope.querySelector('#'+id);if(!el)return;if(el.type==='checkbox')el.checked=!!val;else el.value=val;if(el.type==='range'||el.type==='number')paint(el,scope);};
+  const root=(scope&&typeof scope.querySelector==='function')?scope:document;
+  const set=(id,val)=>{const el=root.querySelector('#'+id);if(!el)return;if(el.type==='checkbox')el.checked=!!val;else el.value=val;if(el.type==='range'||el.type==='number')paint(el,root);};
   set('style',P.style);set('dur',P.duration);set('freq',P.freq);set('laps',P.laps);set('mag',P.mag);
   set('scatter',P.scatter);set('jm',P.jm);set('dir',String(P.dir));set('axis',P.axis);set('graph',P.graph);
   set('atk',Math.round(P.attack*1000));set('flashOn',P.flashOn);
@@ -454,8 +459,8 @@ function writeP(P,scope=document){
   set('sInt',P.sInt);set('seed',P.seed);set('mirror',P.mirror);set('cFreq',P.cFreq);
   set('cPhase',P.cPhase);set('mix',P.mix);set('radMult',P.radMult);
   set('cx',Math.round(P.cx*100));set('cy',Math.round(P.cy*100));
-  const sd=scope.querySelector('#styleDesc');if(sd)sd.textContent=STYLE_DESC[P.style]||'';
-  applyVis(scope);
+  const sd=root.querySelector('#styleDesc');if(sd)sd.textContent=STYLE_DESC[P.style]||'';
+  applyVis(root);
 }
 function paramsFor(tr,baseP){return tr&&tr.custom?{...baseP,...tr.custom}:baseP;}
 
@@ -618,7 +623,6 @@ $('v2File').onchange=function(){const f=this.files[0];if(!f)return;v2File=f;$('v
     if(v1ok&&Math.abs(v1.duration-v2.duration)>.5)msg('msgExp',`<b>Check the files.</b> Video 1 is ${v1.duration.toFixed(1)} s and Video 2 is ${v2.duration.toFixed(1)} s. They should be the same clip, or the flashes will land at the wrong time.`,true);
     else hideMsg('msgExp');};
   v2.onloadedmetadata=onV2;v2.oncanplay=onV2;v2.onloadeddata=onV2;};
-// Newest flash wins, using each trigger's custom settings if present.
 function activeTrig(t,baseP){
   let hit=null,hitP=baseP;
   for(const g of triggers){
@@ -719,8 +723,8 @@ $('flashOn').addEventListener('change',refresh);
 $('style').addEventListener('change',()=>{applyPreset($('style').value);$('styleDesc').textContent=STYLE_DESC[$('style').value];applyVis();refresh();});
 $('graph').addEventListener('change',()=>{applyVis();refresh();});
 ['dir','axis','jm'].forEach(id=>$(id).addEventListener('change',refresh));
-document.querySelectorAll('input[type=range]').forEach(paint);
-document.querySelectorAll('input[type=number]').forEach(paint);
+document.querySelectorAll('input[type=range]').forEach(el=>paint(el));
+document.querySelectorAll('input[type=number]').forEach(el=>paint(el));
 paint($('flashNum'));
 applyPreset('spiral');
 loadMB().then(updExport,e=>{msg('msgExp','The export engine could not load. Check your internet connection, then refresh the page. Details: '+esc((e&&e.message)||e),true);});
